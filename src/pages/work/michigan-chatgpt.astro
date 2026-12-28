@@ -416,15 +416,10 @@ const nextProject = {
 
       <section class="up-next">
         <div class="wrap">
-          <span class="quirky">Up Next</span>
-          <a class="up-next-row" href={nextProject.href} data-tilt>
-            <img src={nextProject.image} alt="" />
-            <div>
-              <h2>{nextProject.title}</h2>
-              <p>{nextProject.subtitle}</p>
-            </div>
-            <span class="btn-outline">View Project</span>
-          </a>
+          <nav class="up-next-actions" aria-label="More projects">
+            <a class="up-next-btn" href={`${base}#work`}>All Projects</a>
+            <a class="up-next-btn is-primary" href={nextProject.href}>View Next Project</a>
+          </nav>
         </div>
       </section>
     </div>
@@ -1178,51 +1173,63 @@ const nextProject = {
       /* Up next --------------------------------------------------------------- */
       .up-next { padding-block: clamp(3rem, 7vw, 5rem); }
 
-      .up-next-row {
-        --tilt-x: 0deg;
-        --tilt-y: 0deg;
+      /* Two buttons and nothing else. The thumbnail/title/summary
+         preview that used to sit here repeated what the Home grid
+         already shows, so the section is now purely a way out of the
+         page: on to the next project, or back to all of them. */
+      .up-next-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 1.5rem;
-        margin-top: 1rem;
-        text-decoration: none;
+        justify-content: center;
+        gap: 0.75rem;
       }
 
-      .up-next-row img {
-        width: 100px;
-        aspect-ratio: 1;
-        object-fit: cover;
-        border: 1px solid var(--line);
-        transform: perspective(700px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-        transition: transform 0.3s var(--ease-out);
-      }
-
-      .up-next-row h2 {
-        margin: 0;
-        font-family: var(--font-display);
-        font-weight: 400;
-        font-size: clamp(1.6rem, 4vw, 2.2rem);
-        color: var(--ink);
-      }
-
-      .up-next-row p {
-        margin: 0.25rem 0 0;
-        color: var(--ink-faint);
-        font-size: var(--step-caption);
-      }
-
-      .btn-outline {
-        margin-left: auto;
+      /* One pill, two fills. The next project is the filled one, so
+         there is a clear primary without introducing a second shape. */
+      .up-next-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* 44px floor: these are the only controls on a phone at the
+           bottom of a long page, so they get a real tap target. */
+        min-height: 44px;
         border: 1px solid var(--ink);
         border-radius: 999px;
-        padding: 0.5em 1.2em;
+        padding: 0.7em 1.5em;
         font-family: var(--font-body);
         font-weight: 600;
         font-size: var(--step-small);
         text-transform: uppercase;
         letter-spacing: var(--track-label);
+        text-decoration: none;
         color: var(--ink);
+        background: transparent;
+        transition: background 0.3s var(--ease), color 0.3s var(--ease);
+      }
+
+      .up-next-btn:hover,
+      .up-next-btn:focus-visible {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .up-next-btn.is-primary {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .up-next-btn.is-primary:hover,
+      .up-next-btn.is-primary:focus-visible {
+        background: transparent;
+        color: var(--ink);
+      }
+
+      @media (max-width: 520px) {
+        .up-next-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
       }
 
       /* The Brand / Digital Presence ---------------------------------------- */

@@ -420,6 +420,7 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
     </div>
 
     <div class="dino-bubble" data-bubble role="status">
+      <button class="bubble-close" type="button" data-bubble-close aria-label="Dismiss this hint">×</button>
       <p>Click on the question marks to learn more about Julian's Journeys!</p>
       <p>Click on the Earth to find out where he's been!</p>
     </div>
@@ -485,7 +486,8 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
       </span>
       Drag to spin it yourself · Hover a dot for its name · Click a
-      ringed dot for a photo
+      ringed dot for a photo · Click again where dots overlap to reach
+      the one behind
     </p>
 
     <ul class="sr-only">
@@ -646,7 +648,7 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
     bottom: calc(var(--ground) + var(--px) * 28 + var(--px) * 21 + 1.1rem);
     width: min(15.5rem, calc(100% - 2rem));
     margin: 0;
-    padding: 0.8rem 0.9rem;
+    padding: 0.8rem 2.4rem 0.8rem 0.9rem;
     font-family: 'Press Start 2P', var(--font-mono);
     font-size: 0.55rem;
     line-height: 1.9;
@@ -671,6 +673,31 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
     border-bottom: 4px solid #000;
     transform: rotate(45deg);
   }
+
+  /* The bubble itself stays transparent to the pointer so it never
+     eats a drag meant for the globe underneath it; only the × takes
+     a tap. */
+  .bubble-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0 0.35rem 0.35rem 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: #000;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .bubble-close:hover,
+  .bubble-close:focus-visible { color: #d03010; outline: none; }
 
   .dino-bubble p { margin: 0; }
   .dino-bubble p + p { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 3px dotted #000; }
@@ -700,7 +727,7 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
   .popup[hidden] { display: none; }
 
   .popup-title {
-    margin: 0 1.5rem 0.75rem 0;
+    margin: 0 2.4rem 0.75rem 0;
     font-size: 0.62rem;
     line-height: 1.6;
     letter-spacing: var(--track-label);
@@ -716,11 +743,18 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
     color: #ffffff;
   }
 
+  /* 44px square, not a 16px glyph. This is the only way out of the
+     note on a phone, where the box is pinned across the bottom of the
+     screen, and the old target was too small to hit reliably. */
   .popup-close {
     position: absolute;
-    top: 0.5rem;
-    right: 0.6rem;
-    padding: 0 0.25rem;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0 0.3rem 0.3rem 0;
     border: 0;
     background: none;
     font-family: inherit;
@@ -1460,24 +1494,61 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
       }
     });
 
-    // Nearest visible marker within reach of a screen point, or -1.
-    function pick(clientX: number, clientY: number, reach = 14) {
+    // Every visible marker within reach of a screen point, nearest
+    // first. Plural on purpose: cities this close together (Amsterdam
+    // and Brussels, Sydney and Cairns) draw dots a few pixels apart,
+    // and returning only the nearest one left the markers behind it
+    // permanently unreachable — their photos were on the globe with no
+    // way to open them, which is worse on a phone, where the finger is
+    // wider than the whole cluster.
+    function picks(clientX: number, clientY: number, reach = 14) {
       const rect = canvas!.getBoundingClientRect();
       const mx = ((clientX - rect.left) / rect.width) * size;
       const my = ((clientY - rect.top) / rect.height) * size;
-      let hit = -1;
-      let best = reach;
+      const near: { i: number; d: number }[] = [];
       places.forEach((p, i) => {
         if (visibility(p) <= 0) return;
         const pt = projection([p.lon, p.lat]);
         if (!pt) return;
         const d = Math.hypot(pt[0] - mx, pt[1] - my);
-        if (d < best) {
-          best = d;
-          hit = i;
-        }
+        if (d < reach) near.push({ i, d });
       });
-      return hit;
+      near.sort((a, b) => a.d - b.d);
+      return near.map((n) => n.i);
+    }
+
+    // Nearest visible marker within reach of a screen point, or -1.
+    // This is what hover uses: the cursor is precise, so it always
+    // means the dot right under it.
+    function pick(clientX: number, clientY: number, reach = 14) {
+      const near = picks(clientX, clientY, reach);
+      return near.length ? near[0] : -1;
+    }
+
+    // Click or tap the same spot again and the selection steps to the
+    // next marker in that cluster rather than sticking on the nearest.
+    // With one marker under the point this is a no-op, so a repeat tap
+    // on a lone dot still means what it always did: show me this
+    // place's next photo.
+    let clusterKey = '';
+    let clusterStep = 0;
+    let clusterAt = { x: 0, y: 0 };
+
+    function cycle(near: number[], x: number, y: number) {
+      if (!near.length) {
+        clusterKey = '';
+        clusterStep = 0;
+        return -1;
+      }
+      const key = near.join(',');
+      const sameSpot = Math.hypot(x - clusterAt.x, y - clusterAt.y) < 16;
+      if (key === clusterKey && sameSpot) clusterStep = (clusterStep + 1) % near.length;
+      else {
+        clusterKey = key;
+        clusterStep = 0;
+      }
+      clusterAt = { x, y };
+      return near[clusterStep];
     }
 
     // Pointer drag: the surface follows the finger/cursor.
@@ -1521,7 +1592,8 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
       dragging = false;
       canvas.classList.remove('is-dragging');
       if (!moved) {
-        hovered = pick(e.clientX, e.clientY, e.pointerType === 'touch' ? 28 : 14);
+        const reach = e.pointerType === 'touch' ? 28 : 14;
+        hovered = cycle(picks(e.clientX, e.clientY, reach), e.clientX, e.clientY);
         dirty = true;
         // A ringed marker opens its photo; a plain one, or bare ocean,
         // puts away whatever was open.
@@ -1589,9 +1661,17 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
   // The dino's hints have done their job once a block has been hit and the
   // Earth has been touched.
   const tried = { block: false, globe: false };
+  const hideBubble = () => bubble?.classList.add('is-gone');
   const checkHints = () => {
-    if (tried.block && tried.globe) bubble?.classList.add('is-gone');
+    if (tried.block && tried.globe) hideBubble();
   };
+  bubble
+    ?.querySelector<HTMLButtonElement>('[data-bubble-close]')
+    ?.addEventListener('click', hideBubble);
+  // It is a hint, not a notice. If nobody acts on it, it takes itself
+  // off the scene rather than sitting over the globe for the whole
+  // visit — which is most of the screen on a phone.
+  window.setTimeout(hideBubble, 16000);
   blocks.forEach((b) =>
     b.addEventListener('click', () => {
       tried.block = true;
@@ -1623,7 +1703,10 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
       stopTyping();
       popup.hidden = true;
       active.setAttribute('aria-expanded', 'false');
-      if (returnFocus) active.focus();
+      // preventScroll: on a phone the note is pinned to the bottom of
+      // the screen while its block is up at the top of the scene, so
+      // handing focus back must not yank the page up there.
+      if (returnFocus) active.focus({ preventScroll: true });
       active = null;
     };
 
@@ -1693,13 +1776,19 @@ const brickTile = `url("data:image/svg+xml,${encodeURIComponent(svg(brickRows(),
       });
     });
 
-    // Clicking the box finishes the text; the × or Escape closes it.
+    // First click on the box finishes the text; the next one puts the
+    // note away. That is what the blinking ▼ has always meant, and it
+    // matters most on a phone, where the note is pinned across the
+    // bottom of the screen — the whole box is now the way out of it,
+    // not just the × in the corner.
     popup.addEventListener('click', (e) => {
       e.stopPropagation();
       if (typer) {
         stopTyping();
         textEl.textContent = fullText;
+        return;
       }
+      close(true);
     });
     popup.querySelector('.popup-close')?.addEventListener('click', (e) => {
       e.stopPropagation();

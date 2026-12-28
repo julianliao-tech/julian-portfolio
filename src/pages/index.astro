@@ -864,9 +864,20 @@ const pad = (n: number) => String(n).padStart(2, '0');
     animation-delay: calc(var(--card-i, 0) * -1.3s);
   }
 
-  .card:hover .card-media,
+  /* Hover states are gated on a real pointer. A touch screen fakes
+     :hover on press-and-hold, which on a phone meant holding a tile
+     wiped its own caption off the thumbnail and started the zoom/grain
+     treatment, with no way to get back to the resting state short of
+     scrolling away. :focus-visible keeps the same states reachable
+     from the keyboard, so nothing is lost on desktop. */
   .card:focus-visible .card-media {
     animation-play-state: paused;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-media {
+      animation-play-state: paused;
+    }
   }
 
   @keyframes card-float {
@@ -894,12 +905,18 @@ const pad = (n: number) => String(n).padStart(2, '0');
     object-fit: cover;
   }
 
-  .card:hover .card-media img,
   .card:focus-visible .card-media img,
-  .card:hover .card-media video,
   .card:focus-visible .card-media video {
     transform: scale(1.14);
     transition: transform 0.15s var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-media img,
+    .card:hover .card-media video {
+      transform: scale(1.14);
+      transition: transform 0.15s var(--ease-out);
+    }
   }
 
   /* Film grain over the thumbnail on hover. It's an inline SVG
@@ -918,10 +935,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  .card:hover .card-media::after,
   .card:focus-visible .card-media::after {
     opacity: 0.38;
     animation: grain-shift 0.6s steps(4, end) infinite;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-media::after {
+      opacity: 0.38;
+      animation: grain-shift 0.6s steps(4, end) infinite;
+    }
   }
 
   @keyframes grain-shift {
@@ -933,12 +956,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card:hover .card-media::after,
     .card:focus-visible .card-media::after {
       animation: none;
       opacity: 0.28;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+    .card:hover .card-media::after {
+      animation: none;
+      opacity: 0.28;
+    }
+  }
+
 
   /* Michigan ChatGPT's tile: a plain, already-decoded image sitting on
      top of the video at rest, so returning to the "cover" after a
@@ -959,9 +989,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
     transition: opacity 0.25s var(--ease);
   }
 
-  .card:hover .card-media img.card-media-idle-frame,
   .card:focus-visible .card-media img.card-media-idle-frame {
     opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-media img.card-media-idle-frame {
+      opacity: 0;
+    }
   }
 
   /* Projects heading is centered; the count stays pinned to the right
@@ -1132,9 +1167,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
     pointer-events: none;
   }
 
-  .card:hover .card-media-caption,
   .card:focus-visible .card-media-caption {
     opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-media-caption {
+      opacity: 0;
+    }
   }
 
   .card-media-heading {
@@ -1186,13 +1226,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
       color 0.35s var(--ease), border-color 0.35s var(--ease);
   }
 
-  .card:hover .card-arrow {
-    transform: translate(calc(var(--magnet-x) + 3px), calc(var(--magnet-y) - 3px));
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    transition: transform 0.15s var(--ease-out), background 0.35s var(--ease),
-      color 0.35s var(--ease), border-color 0.35s var(--ease);
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .card-arrow {
+      transform: translate(calc(var(--magnet-x) + 3px), calc(var(--magnet-y) - 3px));
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      transition: transform 0.15s var(--ease-out), background 0.35s var(--ease),
+        color 0.35s var(--ease), border-color 0.35s var(--ease);
+    }
   }
 
   /* Draws in shortly after the card itself fades in on load (see
@@ -1267,9 +1309,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
     transition: transform 0.6s var(--ease-out);
   }
 
-  .consulting-item:hover .consulting-media img {
-    transform: scale(1.1);
-    transition: transform 0.15s var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    .consulting-item:hover .consulting-media img {
+      transform: scale(1.1);
+      transition: transform 0.15s var(--ease-out);
+    }
   }
 
   .consulting-badge {
@@ -1305,9 +1349,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
     pointer-events: none;
   }
 
-  .consulting-item:hover .consulting-caption,
   .consulting-item:focus-visible .consulting-caption {
     opacity: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .consulting-item:hover .consulting-caption {
+      opacity: 0;
+    }
   }
 
   .consulting-heading {
@@ -1341,13 +1390,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
       color 0.35s var(--ease), border-color 0.35s var(--ease);
   }
 
-  .consulting-item:hover .consulting-arrow {
-    transform: translate(calc(var(--magnet-x) + 3px), calc(var(--magnet-y) - 3px));
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    transition: transform 0.15s var(--ease-out), background 0.35s var(--ease),
-      color 0.35s var(--ease), border-color 0.35s var(--ease);
+  @media (hover: hover) and (pointer: fine) {
+    .consulting-item:hover .consulting-arrow {
+      transform: translate(calc(var(--magnet-x) + 3px), calc(var(--magnet-y) - 3px));
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      transition: transform 0.15s var(--ease-out), background 0.35s var(--ease),
+        color 0.35s var(--ease), border-color 0.35s var(--ease);
+    }
   }
 
   /* Draws in once the item scrolls into view — unlike the project
